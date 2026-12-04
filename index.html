@@ -316,7 +316,7 @@ for(let i=0;i<dk.length;i++){if(i&&i%s.length==0)doc.addPage([W,H]);const p=s[i%
 doc.addImage(await cimg(dk[i],p.rot),fmt,p.x,p.y,p.w,p.h,undefined,'FAST');
 if($('#cl').checked){doc.setDrawColor(160);doc.setLineWidth(.1);doc.rect(p.x,p.y,p.w,p.h)}}
 $('#st').textContent='';return doc.output('arraybuffer')}
-async function dl(name,data){const d=window.claude?.use?await claude.use('downloads'):null;if(!d)return toast('Download ist hier nicht verfügbar – öffne die Seite im Claude-Viewer.');
+async function dl(name,data){const d=window.claude?.use?await claude.use('downloads'):null;if(!d){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('Download gestartet.')}catch(_){toast('Download hier nicht möglich. Bitte im Browser auf claude.ai öffnen.')}return}
 try{await d.save({filename:name,data})}catch(e){toast(e.code=='declined'?'Abgebrochen.':'Speichern fehlgeschlagen: '+(e.message||e.code))}}
 const proj=()=>new TextEncoder().encode(JSON.stringify(P));
 const run=f=>async()=>{try{await f()}catch(e){$('#st').textContent='';toast('Fehler: '+e.message)}};
