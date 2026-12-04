@@ -27,7 +27,7 @@ table{border-collapse:collapse}td,th{border:1px solid var(--ln);padding:3px;text
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}.row label{width:110px}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;max-width:90vw}
 @media(max-width:860px){#t-editor.on{grid-template-columns:1fr}aside{max-height:none}.two{grid-template-columns:1fr}#svg{height:60vh}.cv{order:-1}}
-.gb{padding:2px;color:var(--tx)}#gal{display:flex;flex-wrap:wrap;gap:3px;max-height:200px;overflow:auto}details{margin:8px 0;border-top:1px solid var(--ln);padding-top:6px}summary{cursor:pointer;font-weight:700;margin-bottom:6px}</style></head><body>
+.gb{padding:2px;color:var(--tx)}#gal{display:flex;flex-wrap:wrap;gap:3px;max-height:200px;overflow:auto}details{margin:8px 0;border-top:1px solid var(--ln);padding-top:6px}summary{cursor:pointer;font-weight:700;margin-bottom:6px}.lst{font-size:11px;padding:1px 6px;margin-left:4px}</style></head><body>
 <header><h1>Kartenwerkstatt</h1>
 <button data-tab="editor" class="on">Editor</button><button data-tab="daten">Karten & Bilder</button><button data-tab="regeln">Regelwerk</button><button data-tab="export">Export</button>
 <span style="flex:1"></span><button id="undo" title="Strg+Z">Rückgängig</button></header>
@@ -50,7 +50,7 @@ table{border-collapse:collapse}td,th{border:1px solid var(--ln);padding:3px;text
 <section id="t-daten"><div class="wrap">
 <p>Gestalte im Editor eine Karte mit Platzhaltern wie <b>{{name}}</b> und einem Bild-Element, das an ein Feld gebunden ist. Hier füllst du alle Karten.</p>
 <div class="row"><label style="width:260px">Felder (Komma-getrennt)<input id="fields"></label>
-<label style="width:auto;color:var(--tx)">Viele Bilder → je eine Karte <input id="bulk" type="file" accept="image/*" multiple style="width:auto"></label><button id="addrow">Karte hinzufügen</button></div>
+<label style="width:auto;color:var(--tx)">Viele Bilder → je eine Karte <input id="bulk" type="file" accept="image/*" multiple style="width:auto"></label><button id="addrow">Karte hinzufügen</button><label style="width:90px">Karten insgesamt<input id="nrows" type="number" min="1" max="2000" value="10"></label><button id="mk">Leere Karten anlegen</button></div>
 <div style="overflow:auto"><div id="dt"></div></div></div></section>
 
 <section id="t-regeln"><div class="two"><label>Regelwerk (# Überschrift, - Liste, **fett**, *kursiv*)<textarea id="rules" rows="24" style="font-family:Georgia,serif"></textarea></label><div id="prev"></div></div></section>
@@ -64,7 +64,7 @@ table{border-collapse:collapse}td,th{border:1px solid var(--ln);padding:3px;text
 <p id="info" class="mu"></p><svg id="lp" style="width:100%;max-height:60vh;background:var(--cv);border-radius:8px"></svg>
 <div class="row"><button class="pri" id="bpdf">PDF exportieren</button><button class="pri" id="bzip">Projekt als ZIP (PDF + Regelwerk + Daten)</button><button id="bjson">Nur Projektdatei</button><label style="width:auto;color:var(--tx)">Projekt laden <input id="load" type="file" accept=".json,.zip" style="width:auto"></label></div>
 <p id="st" class="mu"></p></div></section>
-<datalist id="fl"></datalist><div id="toast"></div>
+<div id="dlg" style="display:none;position:fixed;inset:0;background:#0008;z-index:50;align-items:center;justify-content:center"><div style="background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:14px;width:min(560px,92vw)"><b id="dtt"></b><p class="hint">Einträge mit ; trennen (ohne ; geht auch eine Zeile pro Eintrag). Fehlende Karten werden automatisch angelegt.</p><label>Beginnen bei Karte Nr.<input id="dfrom" type="number" min="1" value="1"></label><textarea id="dta" rows="10" style="width:100%;margin-top:6px"></textarea><div class="row"><button class="pri" id="dok">Übernehmen</button><button id="dno">Abbrechen</button></div></div></div><datalist id="fl"></datalist><div id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -277,7 +277,7 @@ $('#pre').onchange=()=>{snap0();const v=$('#pre').value;P.card.pre=v;if(PRE[v]){
 const rd=f=>new Promise(r=>{const x=new FileReader;x.onload=()=>r(x.result);x.readAsDataURL(f)});
 function sels(){$('#cur').innerHTML=P.data.map((r,i)=>`<option value="${i}">${esc(r.name||'Karte '+(i+1))}</option>`).join('');P.cur=Math.min(P.cur,P.data.length-1);$('#cur').value=Math.max(P.cur,0)}
 function dataUI(){const F=P.fields,I=imgF();$('#fields').value=F.join(', ');
-$('#dt').innerHTML=`<table><tr>${F.map(f=>`<th>${esc(f)}</th>`).join('')}<th>Anzahl</th><th></th></tr>`+P.data.map((r,i)=>`<tr>${F.map(f=>I.includes(f)?`<td><label class="thumb">${r[f]?`<img src="${esc(r[f])}">`:'+'}<input type="file" accept="image/*" hidden data-i="${i}" data-f="${esc(f)}"></label></td>`:`<td><input data-i="${i}" data-f="${esc(f)}" value="${esc(r[f])}"></td>`).join('')}<td><input type="number" min="1" data-i="${i}" data-f="anz" value="${r.anz||1}" style="width:56px"></td><td><button data-del="${i}">✕</button></td></tr>`).join('')+'</table>';sels()}
+$('#dt').innerHTML=`<table><tr>${F.map(f=>`<th>${esc(f)}${I.includes(f)?'':` <button class="lst" data-lst="${esc(f)}">Liste</button>`}</th>`).join('')}<th>Anzahl <button class="lst" data-lst="anz">Liste</button></th><th></th></tr>`+P.data.map((r,i)=>`<tr>${F.map(f=>I.includes(f)?`<td><label class="thumb">${r[f]?`<img src="${esc(r[f])}">`:'+'}<input type="file" accept="image/*" hidden data-i="${i}" data-f="${esc(f)}"></label></td>`:`<td><input data-i="${i}" data-f="${esc(f)}" value="${esc(r[f])}"></td>`).join('')}<td><input type="number" min="1" data-i="${i}" data-f="anz" value="${r.anz||1}" style="width:56px"></td><td><button data-del="${i}">✕</button></td></tr>`).join('')+'</table>';sels()}
 $('#fields').onchange=()=>{P.fields=$('#fields').value.split(',').map(s=>s.trim()).filter(Boolean);dataUI();props();draw()};
 $('#dt').addEventListener('input',ev=>{const t=ev.target,i=t.dataset.i;if(i==null||t.type=='file')return;P.data[i][t.dataset.f]=t.dataset.f=='anz'?Math.max(1,+t.value||1):t.value;if(t.dataset.f=='name')sels();draw()});
 $('#dt').addEventListener('change',async ev=>{const t=ev.target;if(t.type=='file'&&t.files[0]){P.data[t.dataset.i][t.dataset.f]=await rd(t.files[0]);dataUI();draw()}});
@@ -287,6 +287,16 @@ $('#bulk').onchange=async ev=>{const f=imgF()[0]||'bild';if(!P.fields.includes(f
 for(const file of ev.target.files)rows.push({name:file.name.replace(/\.[^.]+$/,''),[f]:await rd(file),anz:1});
 if(P.data.length==1&&!P.data[0].bild&&P.data[0].name=='Feuerdrache')P.data=[];P.data.push(...rows);P.cur=0;dataUI();draw();toast(rows.length+' Karten angelegt')};
 $('#cur').onchange=()=>{P.cur=+$('#cur').value;draw()};
+
+// ---------- Listen-Import ----------
+let lf=null;
+function openList(f){lf=f;$('#dtt').textContent='Liste für „'+(f=='anz'?'Anzahl':f)+'“';$('#dfrom').value=1;$('#dta').value=P.data.map(r=>r[f]??'').join('; ');$('#dlg').style.display='flex';$('#dta').focus()}
+$('#dt').addEventListener('click',ev=>{const f=ev.target.dataset.lst;if(f)openList(f)});
+$('#dno').onclick=()=>$('#dlg').style.display='none';
+$('#dok').onclick=()=>{const t=$('#dta').value,parts=(t.includes(';')?t.split(';'):t.split('\n')).map(x=>x.trim());while(parts.length&&!parts[parts.length-1])parts.pop();
+const st=Math.max(1,+$('#dfrom').value||1)-1;parts.forEach((v,i)=>{while(P.data.length<=st+i)P.data.push({name:'',anz:1});const r=P.data[st+i];r[lf]=lf=='anz'?Math.max(1,parseInt(v)||1):v});
+$('#dlg').style.display='none';dataUI();draw();toast(parts.length+' Einträge übernommen')};
+$('#mk').onclick=()=>{const n=Math.min(2000,Math.max(1,+$('#nrows').value||1));while(P.data.length<n)P.data.push({name:'Karte '+(P.data.length+1),anz:1});dataUI();draw();toast(P.data.length+' Karten')};
 
 // ---------- Regeln ----------
 const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
