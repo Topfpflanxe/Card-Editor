@@ -50,7 +50,7 @@ table{border-collapse:collapse}td,th{border:1px solid var(--ln);padding:3px;text
 <section id="t-daten"><div class="wrap">
 <p>Gestalte im Editor eine Karte mit Platzhaltern wie <b>{{name}}</b> und einem Bild-Element, das an ein Feld gebunden ist. Hier füllst du alle Karten.</p>
 <div class="row"><label style="width:260px">Felder (Komma-getrennt)<input id="fields"></label>
-<label style="width:auto;color:var(--tx)">Viele Bilder → je eine Karte <input id="bulk" type="file" accept="image/*" multiple style="width:auto"></label><button id="addrow">Karte hinzufügen</button><label style="width:90px">Karten insgesamt<input id="nrows" type="number" min="1" max="2000" value="10"></label><button id="mk">Leere Karten anlegen</button></div>
+<label style="width:auto;color:var(--tx)">Viele Bilder → je eine Karte <input id="bulk" type="file" accept="image/*" multiple style="width:auto"></label><button id="addrow">Karte hinzufügen</button><label style="width:90px">Karten insgesamt<input id="nrows" type="number" min="1" max="2000" value="10"></label><button id="mk">Übernehmen</button></div>
 <div style="overflow:auto"><div id="dt"></div></div></div></section>
 
 <section id="t-regeln"><div class="two"><label>Regelwerk (# Überschrift, - Liste, **fett**, *kursiv*)<textarea id="rules" rows="24" style="font-family:Georgia,serif"></textarea></label><div id="prev"></div></div></section>
@@ -276,7 +276,7 @@ $('#pre').onchange=()=>{snap0();const v=$('#pre').value;P.card.pre=v;if(PRE[v]){
 // ---------- Daten ----------
 const rd=f=>new Promise(r=>{const x=new FileReader;x.onload=()=>r(x.result);x.readAsDataURL(f)});
 function sels(){$('#cur').innerHTML=P.data.map((r,i)=>`<option value="${i}">${esc(r.name||'Karte '+(i+1))}</option>`).join('');P.cur=Math.min(P.cur,P.data.length-1);$('#cur').value=Math.max(P.cur,0)}
-function dataUI(){const F=P.fields,I=imgF();$('#fields').value=F.join(', ');
+function dataUI(){const F=P.fields,I=imgF();$('#nrows').value=P.data.length;$('#fields').value=F.join(', ');
 $('#dt').innerHTML=`<table><tr>${F.map(f=>`<th>${esc(f)}${I.includes(f)?'':` <button class="lst" data-lst="${esc(f)}">Liste</button>`}</th>`).join('')}<th>Anzahl <button class="lst" data-lst="anz">Liste</button></th><th></th></tr>`+P.data.map((r,i)=>`<tr>${F.map(f=>I.includes(f)?`<td><label class="thumb">${r[f]?`<img src="${esc(r[f])}">`:'+'}<input type="file" accept="image/*" hidden data-i="${i}" data-f="${esc(f)}"></label></td>`:`<td><input data-i="${i}" data-f="${esc(f)}" value="${esc(r[f])}"></td>`).join('')}<td><input type="number" min="1" data-i="${i}" data-f="anz" value="${r.anz||1}" style="width:56px"></td><td><button data-del="${i}">✕</button></td></tr>`).join('')+'</table>';sels()}
 $('#fields').onchange=()=>{P.fields=$('#fields').value.split(',').map(s=>s.trim()).filter(Boolean);dataUI();props();draw()};
 $('#dt').addEventListener('input',ev=>{const t=ev.target,i=t.dataset.i;if(i==null||t.type=='file')return;P.data[i][t.dataset.f]=t.dataset.f=='anz'?Math.max(1,+t.value||1):t.value;if(t.dataset.f=='name')sels();draw()});
@@ -296,7 +296,10 @@ $('#dno').onclick=()=>$('#dlg').style.display='none';
 $('#dok').onclick=()=>{const t=$('#dta').value,parts=(t.includes(';')?t.split(';'):t.split('\n')).map(x=>x.trim());while(parts.length&&!parts[parts.length-1])parts.pop();
 const st=Math.max(1,+$('#dfrom').value||1)-1;parts.forEach((v,i)=>{while(P.data.length<=st+i)P.data.push({name:'',anz:1});const r=P.data[st+i];r[lf]=lf=='anz'?Math.max(1,parseInt(v)||1):v});
 $('#dlg').style.display='none';dataUI();draw();toast(parts.length+' Einträge übernommen')};
-$('#mk').onclick=()=>{const n=Math.min(2000,Math.max(1,+$('#nrows').value||1));while(P.data.length<n)P.data.push({name:'Karte '+(P.data.length+1),anz:1});dataUI();draw();toast(P.data.length+' Karten')};
+function setCount(){const n=Math.min(2000,Math.max(1,parseInt($('#nrows').value)||1)),st=P.stash=P.stash||[];
+if(n<P.data.length)P.stash=P.data.splice(n).concat(st);else while(P.data.length<n)P.data.push(st.length?st.shift():{name:'Karte '+(P.data.length+1),anz:1});
+dataUI();draw();toast(P.data.length+' Karten'+(P.stash.length?' · '+P.stash.length+' zurückgelegt (kommen bei höherer Zahl wieder)':''))}
+$('#mk').onclick=setCount;$('#nrows').onchange=setCount;
 
 // ---------- Regeln ----------
 const inl=s=>s.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
